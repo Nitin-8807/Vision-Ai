@@ -1,10 +1,9 @@
-# VISION Native AI (v4 - Step 2: ChatGPT Hands-Free Voice Mode + Maya Style TTS)
+# VISION Native AI (v5 - Step 3: Chat + Local Memory + Floating Copyable Cards)
 
-## Naye Features (Step 2)
-- **Hands-Free Voice Loop (ChatGPT Style):** Orb par ek baar tap karein — aap bolein, Vision jawab dega, aur phir khud dubara sunne lagega. *"Band ho jao"* ya *"Chup ho jao"* bolne par loop stop ho jayega.
-- **Interruptible Speech:** Jab Vision bol raha ho, orb par tap karke usko beech mein rok sakte hain aur naya sawaal pooch sakte hain.
-- **Maya Style Voice (`VisionVoiceEngine.kt`):** Optional **ElevenLabs API Key** support (`eleven_multilingual_v2`) natural Hindi/Hinglish awaaz ke liye. Key blank chhodne par tuned native Android Hinglish TTS chalega.
-- **Live Color Orb:** Cyan (Idle) -> Green (Listening) -> Purple (Thinking).
+## Naye Features (Step 3)
+- **VISION Chat (`VisionChatActivity.kt`):** Main screen par **OPEN VISION CHAT** button se seedha type karke baat karein. Kisi bhi message ko **long-press** karke copy kar sakte hain.
+- **Local Long-Term Memory (`VisionMemory.kt`):** Chat history (last 20 messages) aur saved facts (e.g., *"Yaad rakhna..."*) phone mein locally save hote hain aur har Gemini request ke saath context mein bheje jaate hain.
+- **Floating Artifact Cards (Claude Style):** Voice se code, notes, ya list maangne par screen ke neeche ek floating card aata hai jisme **Copy** aur **Close** buttons hote hain.
 
 ## GitHub Actions Build
-Artifact name: **`Vision-Native-AI-APK-v4-VoiceMode`**
+Artifact name: **`Vision-Native-AI-APK-v5-ChatMemoryCards`**

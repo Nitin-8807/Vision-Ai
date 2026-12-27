@@ -27,6 +27,8 @@ class MainActivity : AppCompatActivity() {
         val etElevenKey = findViewById<EditText>(R.id.etElevenKey)
         val swHandsFree = findViewById<Switch>(R.id.swHandsFree)
         val btnSaveKey = findViewById<Button>(R.id.btnSaveKey)
+        val btnOpenChat = findViewById<Button>(R.id.btnOpenChat)
+        val btnClearMemory = findViewById<Button>(R.id.btnClearMemory)
         val btnOverlayPerm = findViewById<Button>(R.id.btnOverlayPerm)
         val btnAccessibilityPerm = findViewById<Button>(R.id.btnAccessibilityPerm)
         val btnStartVision = findViewById<Button>(R.id.btnStartVision)
@@ -53,6 +55,16 @@ class MainActivity : AppCompatActivity() {
             } else {
                 Toast.makeText(this, "Please enter a valid Gemini API Key", Toast.LENGTH_SHORT).show()
             }
+        }
+
+        btnOpenChat.setOnClickListener {
+            startActivity(Intent(this, VisionChatActivity::class.java))
+        }
+
+        btnClearMemory.setOnClickListener {
+            VisionMemory.clearAll(this)
+            Toast.makeText(this, "Saved Memory & Chat History Cleared!", Toast.LENGTH_SHORT).show()
+            tvStatus.text = "Status: Memory Cleared"
         }
 
         btnOverlayPerm.setOnClickListener {

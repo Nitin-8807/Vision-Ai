@@ -1,5 +1,6 @@
 package com.nitin.vision
 
+import android.content.Context
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import okhttp3.MediaType.Companion.toMediaType
@@ -12,28 +13,45 @@ import org.json.JSONObject
 object VisionBrain {
     private val client = OkHttpClient()
 
-    private const val SYSTEM_PROMPT = """
-You are VISION (a blend of Skydive Vision AI, ChatGPT Voice, Maya AI, and Iron Man's Jarvis).
-Respond in a warm, natural, crisp Hinglish tone like a smart human friend/assistant.
+    private const val BASE_PROMPT = """
+You are VISION (a blend of Skydive Vision AI, ChatGPT Voice & Memory, Maya AI, Claude Artifacts, and Iron Man's Jarvis).
+Respond in a warm, natural, crisp Hinglish tone.
 You MUST reply ONLY in valid JSON with this exact format:
-{"action": "reply|open_app|home|back|notifications|scroll_down|scroll_up|analyze_screen|open_camera|stop_listening", "target": "app_name_or_empty", "speech": "short natural Hinglish response"}
+{"action": "reply|open_app|home|back|notifications|scroll_down|scroll_up|analyze_screen|open_camera|stop_listening", "target": "app_name_or_empty", "speech": "short natural Hinglish response", "card": "optional code/list/notes to display in a floating copyable card, else empty", "memory": "optional short fact if user asked to remember something, else empty"}
 Examples:
-User: "Band ho jao" or "Chup ho jao"
-Response: {"action": "stop_listening", "target": "", "speech": "Okay boss, jab zaroorat ho tap kar dena."}
-User: "Screen par kya hai?"
-Response: {"action": "analyze_screen", "target": "", "speech": "Screen dekh raha hoon."}
-User: "YouTube kholo"
-Response: {"action": "open_app", "target": "youtube", "speech": "YouTube khol raha hoon."}
+User: "Yaad rakhna mera naam Nitin hai"
+Response: {"action": "reply", "target": "", "speech": "Done boss, yaad rakh liya.", "card": "", "memory": "User's name is Nitin"}
+User: "Ek simple Python hello world code do"
+Response: {"action": "reply", "target": "", "speech": "Code card par dikha diya hai.", "card": "print('Hello from VISION')", "memory": ""}
 """
 
     suspend fun askGemini(
+        context: Context,
         apiKey: String,
         userQuery: String,
         imageBase64: String? = null
     ): JSONObject = withContext(Dispatchers.IO) {
         val url = "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=$apiKey"
 
-        val parts = JSONArray().apply {
+        val facts = VisionMemory.getFactsText(context)
+        val systemText = if (facts.isNotEmpty()) {
+            "$BASE_PROMPT\n\nSaved User Memory:\n$facts"
+        } else {
+            BASE_PROMPT
+        }
+
+        val contents = JSONArray()
+        val history = VisionMemory.getHistory(context)
+        for (i in 0 until history.length()) {
+            val item = history.optJSONObject(i) ?: continue
+            val role = if (item.optString("role") == "user") "user" else "model"
+            contents.put(JSONObject().apply {
+                put("role", role)
+                put("parts", JSONArray().put(JSONObject().put("text", item.optString("text"))))
+            })
+        }
+
+        val currentParts = JSONArray().apply {
             put(JSONObject().put("text", userQuery))
             if (!imageBase64.isNullOrEmpty()) {
                 put(JSONObject().apply {
@@ -44,14 +62,16 @@ Response: {"action": "open_app", "target": "youtube", "speech": "YouTube khol ra
                 })
             }
         }
+        contents.put(JSONObject().apply {
+            put("role", "user")
+            put("parts", currentParts)
+        })
 
         val payload = JSONObject().apply {
             put("systemInstruction", JSONObject().apply {
-                put("parts", JSONArray().put(JSONObject().put("text", SYSTEM_PROMPT)))
+                put("parts", JSONArray().put(JSONObject().put("text", systemText)))
             })
-            put("contents", JSONArray().put(JSONObject().apply {
-                put("parts", parts)
-            }))
+            put("contents", contents)
             put("generationConfig", JSONObject().apply {
                 put("responseMimeType", "application/json")
             })

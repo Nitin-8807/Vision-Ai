@@ -18,16 +18,16 @@
             android:textSize="32sp"
             android:textStyle="bold"
             android:gravity="center"
-            android:layout_marginTop="12dp" />
+            android:layout_marginTop="10dp" />
 
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="Step 2: Hands-Free Voice Mode + Maya Style TTS"
+            android:text="Step 3: Chat + Memory + Floating Copyable Cards"
             android:textColor="#38BDF8"
             android:textSize="13sp"
             android:gravity="center"
-            android:layout_marginBottom="20dp" />
+            android:layout_marginBottom="16dp" />
 
         <EditText
             android:id="@+id/etApiKey"
@@ -49,7 +49,7 @@
             android:textColorHint="#64748B"
             android:backgroundTint="#A855F7"
             android:inputType="textPassword"
-            android:layout_marginTop="10dp"
+            android:layout_marginTop="8dp"
             android:padding="12dp" />
 
         <Switch
@@ -58,7 +58,7 @@
             android:layout_height="wrap_content"
             android:text="Hands-Free Voice Loop (ChatGPT Style)"
             android:textColor="#E2E8F0"
-            android:layout_marginTop="14dp"
+            android:layout_marginTop="12dp"
             android:checked="true" />
 
         <Button
@@ -68,7 +68,26 @@
             android:text="Save Settings &amp; Keys"
             android:backgroundTint="#0284C7"
             android:textColor="#FFFFFF"
-            android:layout_marginTop="14dp" />
+            android:layout_marginTop="10dp" />
+
+        <Button
+            android:id="@+id/btnOpenChat"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="OPEN VISION CHAT (WITH MEMORY)"
+            android:backgroundTint="#7C3AED"
+            android:textColor="#FFFFFF"
+            android:textStyle="bold"
+            android:layout_marginTop="12dp" />
+
+        <Button
+            android:id="@+id/btnClearMemory"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Clear Saved Memory &amp; Chat History"
+            android:backgroundTint="#334155"
+            android:textColor="#FCA5A5"
+            android:layout_marginTop="8dp" />
 
         <Button
             android:id="@+id/btnOverlayPerm"
@@ -77,7 +96,7 @@
             android:text="1. Grant Overlay Permission"
             android:backgroundTint="#1E293B"
             android:textColor="#00E5FF"
-            android:layout_marginTop="16dp" />
+            android:layout_marginTop="14dp" />
 
         <Button
             android:id="@+id/btnAccessibilityPerm"
@@ -86,7 +105,7 @@
             android:text="2. Enable Accessibility Control"
             android:backgroundTint="#1E293B"
             android:textColor="#00E5FF"
-            android:layout_marginTop="10dp" />
+            android:layout_marginTop="8dp" />
 
         <Button
             android:id="@+id/btnStartVision"
@@ -96,16 +115,16 @@
             android:backgroundTint="#00C853"
             android:textColor="#FFFFFF"
             android:textStyle="bold"
-            android:layout_marginTop="20dp" />
+            android:layout_marginTop="16dp" />
 
         <TextView
             android:id="@+id/tvStatus"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="Tap Orb: Start/Interrupt Voice&#10;Double-Tap Orb: Toggle Hands-Free Loop&#10;Long-Press Orb: Camera Eye Vision"
+            android:text="Tap Orb: Voice/Interrupt | Long-Press: Camera Vision"
             android:textColor="#CBD5E1"
             android:textSize="12sp"
-            android:layout_marginTop="18dp"
+            android:layout_marginTop="14dp"
             android:gravity="center" />
     </LinearLayout>
 </ScrollView>

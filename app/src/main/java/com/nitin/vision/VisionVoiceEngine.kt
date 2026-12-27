@@ -60,7 +60,6 @@ class VisionVoiceEngine(
     private fun speakWithElevenLabs(text: String, apiKey: String) {
         scope.launch {
             try {
-                // Default multilingual expressive voice (Rachel) - supports Hinglish well
                 val voiceId = "21m00Tcm4TlvDq8ikWAM"
                 val url = "https://api.elevenlabs.io/v1/text-to-speech/$voiceId"
                 val json = JSONObject().apply {
@@ -76,7 +75,6 @@ class VisionVoiceEngine(
 
                 client.newCall(req).execute().use { resp ->
                     if (!resp.isSuccessful) {
-                        // Fallback to native TTS
                         tts.speak(text, TextToSpeech.QUEUE_FLUSH, null, "vision_fb")
                         return@use
                     }

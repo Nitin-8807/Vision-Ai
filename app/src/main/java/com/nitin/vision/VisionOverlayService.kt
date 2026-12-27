@@ -4,6 +4,8 @@ import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.Service
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.graphics.Color
@@ -19,8 +21,13 @@ import android.speech.RecognizerIntent
 import android.speech.SpeechRecognizer
 import android.view.Gravity
 import android.view.MotionEvent
+import android.view.View
 import android.view.WindowManager
+import android.widget.Button
 import android.widget.ImageView
+import android.widget.LinearLayout
+import android.widget.ScrollView
+import android.widget.TextView
 import android.widget.Toast
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -30,6 +37,7 @@ class VisionOverlayService : Service() {
 
     private lateinit var windowManager: WindowManager
     private lateinit var orbView: ImageView
+    private var cardView: View? = null
     private lateinit var voiceEngine: VisionVoiceEngine
     private var speechRecognizer: SpeechRecognizer? = null
     private val scope = CoroutineScope(Dispatchers.Main)
@@ -43,19 +51,18 @@ class VisionOverlayService : Service() {
         super.onCreate()
         startForegroundNotification()
         voiceEngine = VisionVoiceEngine(this) {
-            // Auto re-listen if Hands-Free Voice Loop is ON
             if (isConversationActive && isHandsFreeEnabled()) {
                 handler.postDelayed({ startListening() }, 350)
             } else {
-                updateOrbColor("#CC00E5FF") // Idle cyan
+                updateOrbColor("#CC00E5FF")
             }
         }
         setupFloatingOrb()
     }
 
     private fun isHandsFreeEnabled(): Boolean {
-        val prefs = getSharedPreferences("vision_prefs", Context.MODE_PRIVATE)
-        return prefs.getBoolean("hands_free_mode", true)
+        return getSharedPreferences("vision_prefs", Context.MODE_PRIVATE)
+            .getBoolean("hands_free_mode", true)
     }
 
     private fun startForegroundNotification() {
@@ -134,7 +141,6 @@ class VisionOverlayService : Service() {
                     handler.removeCallbacks(longPressRunnable)
                     val moved = Math.abs(event.rawX - initialTouchX) + Math.abs(event.rawY - initialTouchY)
                     if (!isLongPress && moved < 20) {
-                        // Interruptible speech: stop talking and listen immediately
                         if (voiceEngine.isSpeaking) {
                             voiceEngine.stop()
                         }
@@ -150,6 +156,96 @@ class VisionOverlayService : Service() {
         windowManager.addView(orbView, params)
     }
 
+    private fun showArtifactCard(content: String) {
+        handler.post {
+            removeArtifactCard()
+
+            val container = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                setPadding(28, 22, 28, 22)
+                background = GradientDrawable().apply {
+                    cornerRadius = 32f
+                    setColor(Color.parseColor("#E6111827"))
+                    setStroke(3, Color.parseColor("#00E5FF"))
+                }
+            }
+
+            val title = TextView(this).apply {
+                text = "VISION Artifact Card"
+                setTextColor(Color.parseColor("#00E5FF"))
+                textSize = 14f
+                setPadding(0, 0, 0, 10)
+            }
+
+            val scroll = ScrollView(this).apply {
+                layoutParams = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT, 300
+                )
+            }
+            val tvBody = TextView(this).apply {
+                text = content
+                setTextColor(Color.WHITE)
+                textSize = 13f
+            }
+            scroll.addView(tvBody)
+
+            val btnRow = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.END
+                setPadding(0, 12, 0, 0)
+            }
+            val btnCopy = Button(this).apply {
+                text = "Copy"
+                setTextColor(Color.WHITE)
+                setBackgroundColor(Color.parseColor("#0284C7"))
+                setOnClickListener {
+                    val cb = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                    cb.setPrimaryClip(ClipData.newPlainText("VISION Artifact", content))
+                    Toast.makeText(this@VisionOverlayService, "Copied!", Toast.LENGTH_SHORT).show()
+                }
+            }
+            val btnClose = Button(this).apply {
+                text = "Close"
+                setTextColor(Color.WHITE)
+                setBackgroundColor(Color.parseColor("#334155"))
+                setOnClickListener { removeArtifactCard() }
+            }
+            btnRow.addView(btnCopy)
+            btnRow.addView(btnClose)
+
+            container.addView(title)
+            container.addView(scroll)
+            container.addView(btnRow)
+
+            val layoutType = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
+            } else {
+                WindowManager.LayoutParams.TYPE_PHONE
+            }
+
+            val params = WindowManager.LayoutParams(
+                (resources.displayMetrics.widthPixels * 0.85).toInt(),
+                WindowManager.LayoutParams.WRAP_CONTENT,
+                layoutType,
+                WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE,
+                PixelFormat.TRANSLUCENT
+            ).apply {
+                gravity = Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL
+                y = 140
+            }
+
+            cardView = container
+            windowManager.addView(cardView, params)
+        }
+    }
+
+    private fun removeArtifactCard() {
+        cardView?.let {
+            try { windowManager.removeView(it) } catch (_: Exception) {}
+        }
+        cardView = null
+    }
+
     private fun updateOrbColor(hex: String) {
         handler.post {
             val bg = GradientDrawable().apply {
@@ -163,7 +259,7 @@ class VisionOverlayService : Service() {
 
     private fun startListening() {
         handler.post {
-            updateOrbColor("#CC00E676") // Listening green
+            updateOrbColor("#CC00E676")
             speechRecognizer?.destroy()
             speechRecognizer = SpeechRecognizer.createSpeechRecognizer(this).apply {
                 setRecognitionListener(object : RecognitionListener {
@@ -171,9 +267,7 @@ class VisionOverlayService : Service() {
                     override fun onBeginningOfSpeech() {}
                     override fun onRmsChanged(rmsdB: Float) {}
                     override fun onBufferReceived(buffer: ByteArray?) {}
-                    override fun onEndOfSpeech() {
-                        updateOrbColor("#CCA855F7") // Thinking purple
-                    }
+                    override fun onEndOfSpeech() { updateOrbColor("#CCA855F7") }
                     override fun onError(error: Int) {
                         updateOrbColor("#CC00E5FF")
                         isConversationActive = false
@@ -209,13 +303,24 @@ class VisionOverlayService : Service() {
             return
         }
 
+        VisionMemory.addMessage(this, "user", query)
         scope.launch {
             try {
-                val res = VisionBrain.askGemini(apiKey, query, imageBase64)
+                val res = VisionBrain.askGemini(this@VisionOverlayService, apiKey, query, imageBase64)
                 val action = res.optString("action", "reply")
                 val target = res.optString("target", "")
                 val speech = res.optString("speech", "Done.")
+                val card = res.optString("card", "")
+                val mem = res.optString("memory", "")
 
+                if (mem.isNotEmpty()) {
+                    VisionMemory.saveFact(this@VisionOverlayService, mem)
+                }
+                VisionMemory.addMessage(this@VisionOverlayService, "assistant", if (card.isNotEmpty()) "$speech\n$card" else speech)
+
+                if (card.isNotEmpty()) {
+                    showArtifactCard(card)
+                }
                 if (action == "stop_listening") {
                     isConversationActive = false
                 }
@@ -295,6 +400,7 @@ class VisionOverlayService : Service() {
     override fun onDestroy() {
         super.onDestroy()
         isConversationActive = false
+        removeArtifactCard()
         if (::orbView.isInitialized) windowManager.removeView(orbView)
         speechRecognizer?.destroy()
         voiceEngine.shutdown()

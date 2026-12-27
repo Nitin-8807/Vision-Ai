@@ -34,13 +34,19 @@
             </intent-filter>
         </activity>
 
+        <!-- Chat Interface Activity -->
+        <activity
+            android:name=".VisionChatActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
+
         <!-- Transparent Camera Capture Activity for Floating Vision Eye -->
         <activity
             android:name=".CameraVisionActivity"
             android:exported="false"
             android:theme="@android:style/Theme.Translucent.NoTitleBar" />
 
-        <!-- Floating Overlay Orb Service -->
+        <!-- Floating Overlay Orb + Artifact Cards Service -->
         <service
             android:name=".VisionOverlayService"
             android:enabled="true"
