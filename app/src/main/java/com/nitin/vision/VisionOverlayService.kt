@@ -1,0 +1,302 @@
+package com.nitin.vision
+
+import android.app.Notification
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.Service
+import android.content.Context
+import android.content.Intent
+import android.graphics.Color
+import android.graphics.PixelFormat
+import android.graphics.drawable.GradientDrawable
+import android.os.Build
+import android.os.Bundle
+import android.os.Handler
+import android.os.IBinder
+import android.os.Looper
+import android.speech.RecognitionListener
+import android.speech.RecognizerIntent
+import android.speech.SpeechRecognizer
+import android.view.Gravity
+import android.view.MotionEvent
+import android.view.WindowManager
+import android.widget.ImageView
+import android.widget.Toast
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+
+class VisionOverlayService : Service() {
+
+    private lateinit var windowManager: WindowManager
+    private lateinit var orbView: ImageView
+    private lateinit var voiceEngine: VisionVoiceEngine
+    private var speechRecognizer: SpeechRecognizer? = null
+    private val scope = CoroutineScope(Dispatchers.Main)
+    private val handler = Handler(Looper.getMainLooper())
+    private var isLongPress = false
+    private var isConversationActive = false
+
+    override fun onBind(intent: Intent?): IBinder? = null
+
+    override fun onCreate() {
+        super.onCreate()
+        startForegroundNotification()
+        voiceEngine = VisionVoiceEngine(this) {
+            // Auto re-listen if Hands-Free Voice Loop is ON
+            if (isConversationActive && isHandsFreeEnabled()) {
+                handler.postDelayed({ startListening() }, 350)
+            } else {
+                updateOrbColor("#CC00E5FF") // Idle cyan
+            }
+        }
+        setupFloatingOrb()
+    }
+
+    private fun isHandsFreeEnabled(): Boolean {
+        val prefs = getSharedPreferences("vision_prefs", Context.MODE_PRIVATE)
+        return prefs.getBoolean("hands_free_mode", true)
+    }
+
+    private fun startForegroundNotification() {
+        val channelId = "vision_channel"
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            val channel = NotificationChannel(channelId, "VISION AI", NotificationManager.IMPORTANCE_LOW)
+            getSystemService(NotificationManager::class.java).createNotificationChannel(channel)
+            val notification = Notification.Builder(this, channelId)
+                .setContentTitle("VISION AI Active")
+                .setContentText("Tap: Talk/Interrupt | Long-Press: Camera")
+                .setSmallIcon(android.R.drawable.ic_btn_speak_now)
+                .build()
+            startForeground(1, notification)
+        }
+    }
+
+    private fun setupFloatingOrb() {
+        windowManager = getSystemService(WINDOW_SERVICE) as WindowManager
+
+        orbView = ImageView(this).apply {
+            setImageResource(android.R.drawable.ic_btn_speak_now)
+            setPadding(28, 28, 28, 28)
+        }
+        updateOrbColor("#CC00E5FF")
+
+        val layoutType = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
+        } else {
+            WindowManager.LayoutParams.TYPE_PHONE
+        }
+
+        val params = WindowManager.LayoutParams(
+            150, 150, layoutType,
+            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE,
+            PixelFormat.TRANSLUCENT
+        ).apply {
+            gravity = Gravity.TOP or Gravity.START
+            x = 100
+            y = 400
+        }
+
+        var initialX = 0
+        var initialY = 0
+        var initialTouchX = 0f
+        var initialTouchY = 0f
+
+        val longPressRunnable = Runnable {
+            isLongPress = true
+            voiceEngine.stop()
+            triggerCameraVision()
+        }
+
+        orbView.setOnTouchListener { _, event ->
+            when (event.action) {
+                MotionEvent.ACTION_DOWN -> {
+                    isLongPress = false
+                    initialX = params.x
+                    initialY = params.y
+                    initialTouchX = event.rawX
+                    initialTouchY = event.rawY
+                    handler.postDelayed(longPressRunnable, 700)
+                    true
+                }
+                MotionEvent.ACTION_MOVE -> {
+                    val dx = event.rawX - initialTouchX
+                    val dy = event.rawY - initialTouchY
+                    if (Math.abs(dx) + Math.abs(dy) > 20) {
+                        handler.removeCallbacks(longPressRunnable)
+                    }
+                    params.x = initialX + dx.toInt()
+                    params.y = initialY + dy.toInt()
+                    windowManager.updateViewLayout(orbView, params)
+                    true
+                }
+                MotionEvent.ACTION_UP -> {
+                    handler.removeCallbacks(longPressRunnable)
+                    val moved = Math.abs(event.rawX - initialTouchX) + Math.abs(event.rawY - initialTouchY)
+                    if (!isLongPress && moved < 20) {
+                        // Interruptible speech: stop talking and listen immediately
+                        if (voiceEngine.isSpeaking) {
+                            voiceEngine.stop()
+                        }
+                        isConversationActive = true
+                        startListening()
+                    }
+                    true
+                }
+                else -> false
+            }
+        }
+
+        windowManager.addView(orbView, params)
+    }
+
+    private fun updateOrbColor(hex: String) {
+        handler.post {
+            val bg = GradientDrawable().apply {
+                shape = GradientDrawable.OVAL
+                setColor(Color.parseColor(hex))
+                setStroke(6, Color.parseColor("#FFFFFF"))
+            }
+            orbView.background = bg
+        }
+    }
+
+    private fun startListening() {
+        handler.post {
+            updateOrbColor("#CC00E676") // Listening green
+            speechRecognizer?.destroy()
+            speechRecognizer = SpeechRecognizer.createSpeechRecognizer(this).apply {
+                setRecognitionListener(object : RecognitionListener {
+                    override fun onReadyForSpeech(params: Bundle?) {}
+                    override fun onBeginningOfSpeech() {}
+                    override fun onRmsChanged(rmsdB: Float) {}
+                    override fun onBufferReceived(buffer: ByteArray?) {}
+                    override fun onEndOfSpeech() {
+                        updateOrbColor("#CCA855F7") // Thinking purple
+                    }
+                    override fun onError(error: Int) {
+                        updateOrbColor("#CC00E5FF")
+                        isConversationActive = false
+                    }
+                    override fun onResults(results: Bundle?) {
+                        val query = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull()
+                        if (!query.isNullOrEmpty()) {
+                            processCommand(query)
+                        } else {
+                            isConversationActive = false
+                            updateOrbColor("#CC00E5FF")
+                        }
+                    }
+                    override fun onPartialResults(partialResults: Bundle?) {}
+                    override fun onEvent(eventType: Int, params: Bundle?) {}
+                })
+            }
+
+            val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+                putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+                putExtra(RecognizerIntent.EXTRA_LANGUAGE, "hi-IN")
+            }
+            speechRecognizer?.startListening(intent)
+        }
+    }
+
+    private fun processCommand(query: String, imageBase64: String? = null) {
+        val prefs = getSharedPreferences("vision_prefs", Context.MODE_PRIVATE)
+        val apiKey = prefs.getString("gemini_api_key", "") ?: ""
+        val elevenKey = prefs.getString("eleven_api_key", "") ?: ""
+        if (apiKey.isEmpty()) {
+            speak("Pehle app mein apni Gemini API key save karein.", elevenKey)
+            return
+        }
+
+        scope.launch {
+            try {
+                val res = VisionBrain.askGemini(apiKey, query, imageBase64)
+                val action = res.optString("action", "reply")
+                val target = res.optString("target", "")
+                val speech = res.optString("speech", "Done.")
+
+                if (action == "stop_listening") {
+                    isConversationActive = false
+                }
+                speak(speech, elevenKey)
+                executeAction(action, target, query)
+            } catch (e: Exception) {
+                isConversationActive = false
+                speak("Connection error aa gaya hai.", elevenKey)
+            }
+        }
+    }
+
+    private fun executeAction(action: String, target: String, originalQuery: String) {
+        val acc = VisionAccessibilityService.instance
+        when (action) {
+            "home" -> acc?.pressHome()
+            "back" -> acc?.pressBack()
+            "notifications" -> acc?.openNotifications()
+            "scroll_down" -> acc?.performSwipe(500f, 1500f, 500f, 500f)
+            "scroll_up" -> acc?.performSwipe(500f, 500f, 500f, 1500f)
+            "open_app" -> launchAppByName(target)
+            "analyze_screen" -> triggerScreenVision(originalQuery)
+            "open_camera" -> triggerCameraVision()
+        }
+    }
+
+    private fun triggerScreenVision(query: String) {
+        val acc = VisionAccessibilityService.instance
+        val elevenKey = getSharedPreferences("vision_prefs", Context.MODE_PRIVATE).getString("eleven_api_key", "") ?: ""
+        if (acc == null) {
+            speak("Screen vision ke liye Accessibility service on karein.", elevenKey)
+            return
+        }
+        acc.captureScreenBase64 { base64 ->
+            if (base64 != null) {
+                processCommand("Is screenshot ko dekh kar Hinglish mein chhota aur exact jawab do: $query", base64)
+            } else {
+                speak("Screen capture nahi ho paya.", elevenKey)
+            }
+        }
+    }
+
+    private fun triggerCameraVision() {
+        val elevenKey = getSharedPreferences("vision_prefs", Context.MODE_PRIVATE).getString("eleven_api_key", "") ?: ""
+        CameraVisionActivity.onImageCaptured = { base64 ->
+            if (base64 != null) {
+                speak("Photo mil gayi, analyze kar raha hoon.", elevenKey)
+                processCommand("Is camera photo ko dekh kar batao kya hai, short Hinglish mein.", base64)
+            } else {
+                speak("Camera cancel ho gaya.", elevenKey)
+            }
+        }
+        val intent = Intent(this, CameraVisionActivity::class.java).apply {
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+        startActivity(intent)
+    }
+
+    private fun launchAppByName(name: String) {
+        val pm = packageManager
+        val packages = pm.getInstalledApplications(0)
+        val match = packages.firstOrNull {
+            pm.getApplicationLabel(it).toString().contains(name, ignoreCase = true)
+        }
+        match?.let {
+            val intent = pm.getLaunchIntentForPackage(it.packageName)
+            intent?.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            startActivity(intent)
+        }
+    }
+
+    private fun speak(text: String, elevenKey: String) {
+        updateOrbColor("#CC00E5FF")
+        voiceEngine.speak(text, elevenKey)
+    }
+
+    override fun onDestroy() {
+        super.onDestroy()
+        isConversationActive = false
+        if (::orbView.isInitialized) windowManager.removeView(orbView)
+        speechRecognizer?.destroy()
+        voiceEngine.shutdown()
+    }
+}

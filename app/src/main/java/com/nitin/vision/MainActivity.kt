@@ -1,0 +1,101 @@
+package com.nitin.vision
+
+import android.Manifest
+import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.net.Uri
+import android.os.Build
+import android.os.Bundle
+import android.provider.Settings
+import android.widget.Button
+import android.widget.EditText
+import android.widget.Switch
+import android.widget.TextView
+import android.widget.Toast
+import androidx.appcompat.app.AppCompatActivity
+import androidx.core.app.ActivityCompat
+import androidx.core.content.ContextCompat
+
+class MainActivity : AppCompatActivity() {
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        setContentView(R.layout.activity_main)
+
+        val etApiKey = findViewById<EditText>(R.id.etApiKey)
+        val etElevenKey = findViewById<EditText>(R.id.etElevenKey)
+        val swHandsFree = findViewById<Switch>(R.id.swHandsFree)
+        val btnSaveKey = findViewById<Button>(R.id.btnSaveKey)
+        val btnOverlayPerm = findViewById<Button>(R.id.btnOverlayPerm)
+        val btnAccessibilityPerm = findViewById<Button>(R.id.btnAccessibilityPerm)
+        val btnStartVision = findViewById<Button>(R.id.btnStartVision)
+        val tvStatus = findViewById<TextView>(R.id.tvStatus)
+
+        val prefs = getSharedPreferences("vision_prefs", Context.MODE_PRIVATE)
+        etApiKey.setText(prefs.getString("gemini_api_key", ""))
+        etElevenKey.setText(prefs.getString("eleven_api_key", ""))
+        swHandsFree.isChecked = prefs.getBoolean("hands_free_mode", true)
+
+        requestRuntimePermissions()
+
+        btnSaveKey.setOnClickListener {
+            val gKey = etApiKey.text.toString().trim()
+            val eKey = etElevenKey.text.toString().trim()
+            if (gKey.isNotEmpty()) {
+                prefs.edit()
+                    .putString("gemini_api_key", gKey)
+                    .putString("eleven_api_key", eKey)
+                    .putBoolean("hands_free_mode", swHandsFree.isChecked)
+                    .apply()
+                Toast.makeText(this, "Settings Saved!", Toast.LENGTH_SHORT).show()
+                tvStatus.text = "Status: Ready (Hands-Free: ${if (swHandsFree.isChecked) "ON" else "OFF"})"
+            } else {
+                Toast.makeText(this, "Please enter a valid Gemini API Key", Toast.LENGTH_SHORT).show()
+            }
+        }
+
+        btnOverlayPerm.setOnClickListener {
+            if (!Settings.canDrawOverlays(this)) {
+                val intent = Intent(
+                    Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                    Uri.parse("package:$packageName")
+                )
+                startActivity(intent)
+            } else {
+                Toast.makeText(this, "Overlay permission already granted!", Toast.LENGTH_SHORT).show()
+            }
+        }
+
+        btnAccessibilityPerm.setOnClickListener {
+            startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
+        }
+
+        btnStartVision.setOnClickListener {
+            if (!Settings.canDrawOverlays(this)) {
+                Toast.makeText(this, "Please grant Overlay permission first", Toast.LENGTH_SHORT).show()
+                return@setOnClickListener
+            }
+            val intent = Intent(this, VisionOverlayService::class.java)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                startForegroundService(intent)
+            } else {
+                startService(intent)
+            }
+            tvStatus.text = "Status: VISION Active\nTap: Speak/Interrupt | Long-Press: Camera"
+        }
+    }
+
+    private fun requestRuntimePermissions() {
+        val perms = mutableListOf(Manifest.permission.RECORD_AUDIO, Manifest.permission.CAMERA)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            perms.add(Manifest.permission.POST_NOTIFICATIONS)
+        }
+        val missing = perms.filter {
+            ContextCompat.checkSelfPermission(this, it) != PackageManager.PERMISSION_GRANTED
+        }
+        if (missing.isNotEmpty()) {
+            ActivityCompat.requestPermissions(this, missing.toTypedArray(), 101)
+        }
+    }
+}

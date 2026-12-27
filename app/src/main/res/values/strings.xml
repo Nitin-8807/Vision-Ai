@@ -1,0 +1,4 @@
+<resources>
+    <string name="app_name">VISION AI</string>
+    <string name="accessibility_desc">Allows VISION to see your screen, open apps, tap, swipe, and control the phone on your voice command.</string>
+</resources>
