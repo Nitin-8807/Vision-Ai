@@ -307,8 +307,6 @@ class VisionOverlayService : Service() {
         scope.launch {
             try {
                 val res = VisionBrain.askGemini(this@VisionOverlayService, apiKey, query, imageBase64)
-                val action = res.optString("action", "reply")
-                val target = res.optString("target", "")
                 val speech = res.optString("speech", "Done.")
                 val card = res.optString("card", "")
                 val mem = res.optString("memory", "")
@@ -321,11 +319,23 @@ class VisionOverlayService : Service() {
                 if (card.isNotEmpty()) {
                     showArtifactCard(card)
                 }
-                if (action == "stop_listening") {
-                    isConversationActive = false
-                }
                 speak(speech, elevenKey)
-                executeAction(action, target, query)
+
+                val actions = res.optJSONArray("actions")
+                if (actions != null) {
+                    for (i in 0 until actions.length()) {
+                        val obj = actions.optJSONObject(i) ?: continue
+                        val action = obj.optString("action", "reply")
+                        val target = obj.optString("target", "")
+                        val extra = obj.optString("extra", "")
+                        if (action == "stop_listening") {
+                            isConversationActive = false
+                        }
+                        handler.postDelayed({
+                            executeAction(action, target, extra, query)
+                        }, (i * 450).toLong())
+                    }
+                }
             } catch (e: Exception) {
                 isConversationActive = false
                 speak("Connection error aa gaya hai.", elevenKey)
@@ -333,7 +343,7 @@ class VisionOverlayService : Service() {
         }
     }
 
-    private fun executeAction(action: String, target: String, originalQuery: String) {
+    private fun executeAction(action: String, target: String, extra: String, originalQuery: String) {
         val acc = VisionAccessibilityService.instance
         when (action) {
             "home" -> acc?.pressHome()
@@ -344,6 +354,11 @@ class VisionOverlayService : Service() {
             "open_app" -> launchAppByName(target)
             "analyze_screen" -> triggerScreenVision(originalQuery)
             "open_camera" -> triggerCameraVision()
+            "torch_on" -> VisionDeviceController.toggleTorch(this, true)
+            "torch_off" -> VisionDeviceController.toggleTorch(this, false)
+            "wifi_settings" -> VisionDeviceController.openWifiSettings(this)
+            "bluetooth_settings" -> VisionDeviceController.openBluetoothSettings(this)
+            "whatsapp" -> VisionDeviceController.sendWhatsAppMessage(this, target, extra)
         }
     }
 

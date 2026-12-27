@@ -23,7 +23,7 @@
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="Step 3: Chat + Memory + Floating Copyable Cards"
+            android:text="Step 4: Smart Multi-Step Phone Control"
             android:textColor="#38BDF8"
             android:textSize="13sp"
             android:gravity="center"
@@ -121,7 +121,7 @@
             android:id="@+id/tvStatus"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="Tap Orb: Voice/Interrupt | Long-Press: Camera Vision"
+            android:text="Try: &quot;Torch on karo&quot;, &quot;WiFi settings kholo&quot;, &quot;WhatsApp par message bhejo&quot;"
             android:textColor="#CBD5E1"
             android:textSize="12sp"
             android:layout_marginTop="14dp"
