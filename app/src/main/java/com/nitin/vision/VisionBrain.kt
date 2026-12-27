@@ -9,12 +9,16 @@ import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
 import org.json.JSONArray
 import org.json.JSONObject
+import java.util.concurrent.TimeUnit
 
 object VisionBrain {
-    private val client = OkHttpClient()
+    private val client = OkHttpClient.Builder()
+        .connectTimeout(20, TimeUnit.SECONDS)
+        .readTimeout(30, TimeUnit.SECONDS)
+        .build()
 
     private const val BASE_PROMPT = """
-You are VISION (a blend of Skydive Vision AI, ChatGPT Voice & Memory, Maya AI, Claude Artifacts, and Iron Man's Jarvis).
+You are VISION (an advanced futuristic AI assistant inspired by Jarvis, Maya, and Claude).
 Respond in a warm, natural, crisp Hinglish tone.
 You MUST reply ONLY in valid JSON with this exact format:
 {
@@ -30,7 +34,9 @@ Examples:
 User: "Torch on karo aur WiFi settings kholo"
 Response: {"speech": "Torch on kar diya aur WiFi settings khol raha hoon.", "card": "", "memory": "", "actions": [{"action": "torch_on", "target": "", "extra": ""}, {"action": "wifi_settings", "target": "", "extra": ""}]}
 User: "WhatsApp par message bhejo Hello bhai"
-Response: {"speech": "WhatsApp khol kar message ready kar raha hoon.", "card": "", "memory": "", "actions": [{"action": "whatsapp|read_notifications", "target": "Hello bhai", "extra": ""}]}
+Response: {"speech": "WhatsApp khol kar message ready kar raha hoon.", "card": "", "memory": "", "actions": [{"action": "whatsapp", "target": "Hello bhai", "extra": ""}]}
+User: "Meri notifications padho"
+Response: {"speech": "Aapki latest notifications padh raha hoon.", "card": "", "memory": "", "actions": [{"action": "read_notifications", "target": "", "extra": ""}]}
 """
 
     suspend fun askGemini(
@@ -89,15 +95,41 @@ Response: {"speech": "WhatsApp khol kar message ready kar raha hoon.", "card": "
         val request = Request.Builder().url(url).post(body).build()
 
         client.newCall(request).execute().use { response ->
-            val respText = response.body?.string() ?: "{}"
+            val respText = response.body?.string() ?: ""
+            if (!response.isSuccessful) {
+                throw Exception("API Error ${response.code}: ${respText.take(150)}")
+            }
             val json = JSONObject(respText)
-            val text = json.optJSONArray("candidates")
+            val rawText = json.optJSONArray("candidates")
                 ?.optJSONObject(0)
                 ?.optJSONObject("content")
                 ?.optJSONArray("parts")
                 ?.optJSONObject(0)
-                ?.optString("text") ?: "{}"
-            JSONObject(text)
+                ?.optString("text") ?: ""
+
+            if (rawText.isBlank()) {
+                throw Exception("Gemini ne empty response bheja.")
+            }
+
+            // Strip markdown ```json ... ``` if model wraps it
+            val cleanText = rawText
+                .trim()
+                .removePrefix("```json")
+                .removePrefix("```")
+                .removeSuffix("```")
+                .trim()
+
+            try {
+                JSONObject(cleanText)
+            } catch (e: Exception) {
+                // If model returned plain text instead of JSON
+                JSONObject().apply {
+                    put("speech", cleanText)
+                    put("card", "")
+                    put("memory", "")
+                    put("actions", JSONArray())
+                }
+            }
         }
     }
 }

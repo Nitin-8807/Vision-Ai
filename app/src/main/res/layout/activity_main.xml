@@ -1,148 +1,178 @@
 <?xml version="1.0" encoding="utf-8"?>
-<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#0B0F19"
-    android:padding="20dp">
+    android:background="#050A14">
 
-    <LinearLayout
+    <!-- Live Animated Sci-Fi HUD Background -->
+    <com.nitin.vision.VisionHudView
+        android:id="@+id/visionHud"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:orientation="vertical">
+        android:layout_height="match_parent" />
 
-        <TextView
+    <ScrollView
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:padding="16dp">
+
+        <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="V.I.S.I.O.N. AI"
-            android:textColor="#00E5FF"
-            android:textSize="32sp"
-            android:textStyle="bold"
-            android:gravity="center"
-            android:layout_marginTop="10dp" />
+            android:orientation="vertical">
 
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="Step 5: Notifications Reader + Wake-Word + Polish"
-            android:textColor="#38BDF8"
-            android:textSize="13sp"
-            android:gravity="center"
-            android:layout_marginBottom="16dp" />
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="V.I.S.I.O.N. AI CORE"
+                android:textColor="#00E5FF"
+                android:textSize="26sp"
+                android:textStyle="bold"
+                android:letterSpacing="0.18"
+                android:gravity="center"
+                android:layout_marginTop="6dp" />
 
-        <EditText
-            android:id="@+id/etApiKey"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:hint="Paste Gemini API Key (Google AI Studio)"
-            android:textColor="#FFFFFF"
-            android:textColorHint="#64748B"
-            android:backgroundTint="#00E5FF"
-            android:inputType="textPassword"
-            android:padding="12dp" />
+            <TextView
+                android:id="@+id/tvStatus"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="HUD v2.0 LIVE • READY"
+                android:textColor="#38BDF8"
+                android:textSize="12sp"
+                android:gravity="center"
+                android:layout_marginBottom="10dp" />
 
-        <EditText
-            android:id="@+id/etElevenKey"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:hint="Optional: ElevenLabs API Key (Natural Maya Voice)"
-            android:textColor="#FFFFFF"
-            android:textColorHint="#64748B"
-            android:backgroundTint="#A855F7"
-            android:inputType="textPassword"
-            android:layout_marginTop="8dp"
-            android:padding="12dp" />
+            <!-- Semi-transparent futuristic panel for controls -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:background="#CC0B1424"
+                android:padding="14dp">
 
-        <Switch
-            android:id="@+id/swHandsFree"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="Hands-Free Voice Loop (ChatGPT Style)"
-            android:textColor="#E2E8F0"
-            android:layout_marginTop="12dp"
-            android:checked="true" />
+                <EditText
+                    android:id="@+id/etApiKey"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:hint="Paste Gemini API Key (Google AI Studio)"
+                    android:textColor="#FFFFFF"
+                    android:textColorHint="#64748B"
+                    android:backgroundTint="#00E5FF"
+                    android:inputType="textPassword"
+                    android:padding="10dp" />
 
-        <Button
-            android:id="@+id/btnSaveKey"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="Save Settings &amp; Keys"
-            android:backgroundTint="#0284C7"
-            android:textColor="#FFFFFF"
-            android:layout_marginTop="10dp" />
+                <EditText
+                    android:id="@+id/etElevenKey"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:hint="Optional: ElevenLabs API Key (Natural Voice)"
+                    android:textColor="#FFFFFF"
+                    android:textColorHint="#64748B"
+                    android:backgroundTint="#A855F7"
+                    android:inputType="textPassword"
+                    android:layout_marginTop="6dp"
+                    android:padding="10dp" />
 
-        <Button
-            android:id="@+id/btnOpenChat"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="OPEN VISION CHAT (WITH MEMORY)"
-            android:backgroundTint="#7C3AED"
-            android:textColor="#FFFFFF"
-            android:textStyle="bold"
-            android:layout_marginTop="12dp" />
+                <Switch
+                    android:id="@+id/swHandsFree"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="Hands-Free Voice Loop"
+                    android:textColor="#E2E8F0"
+                    android:layout_marginTop="8dp"
+                    android:checked="true" />
 
-        <Button
-            android:id="@+id/btnClearMemory"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="Clear Saved Memory &amp; Chat History"
-            android:backgroundTint="#334155"
-            android:textColor="#FCA5A5"
-            android:layout_marginTop="8dp" />
+                <Switch
+                    android:id="@+id/swWakeWord"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="Auto Wake-Word (&quot;Hey Vision&quot; - Beta)"
+                    android:textColor="#E2E8F0"
+                    android:layout_marginTop="4dp"
+                    android:checked="false" />
 
-        <Button
-            android:id="@+id/btnOverlayPerm"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="1. Grant Overlay Permission"
-            android:backgroundTint="#1E293B"
-            android:textColor="#00E5FF"
-            android:layout_marginTop="14dp" />
+                <Button
+                    android:id="@+id/btnSaveKey"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="SAVE KEYS &amp; CONFIG"
+                    android:backgroundTint="#0284C7"
+                    android:textColor="#FFFFFF"
+                    android:layout_marginTop="10dp" />
 
-        <Button
-            android:id="@+id/btnAccessibilityPerm"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="2. Enable Accessibility Control"
-            android:backgroundTint="#1E293B"
-            android:textColor="#00E5FF"
-            android:layout_marginTop="8dp" />
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal"
+                    android:layout_marginTop="8dp">
 
-        <Button
-            android:id="@+id/btnNotifPerm"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="3. Enable Notification Reader"
-            android:backgroundTint="#1E293B"
-            android:textColor="#00E5FF"
-            android:layout_marginTop="8dp" />
+                    <Button
+                        android:id="@+id/btnOpenChat"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:text="CHAT"
+                        android:backgroundTint="#7C3AED"
+                        android:textColor="#FFFFFF"
+                        android:layout_marginEnd="4dp" />
 
-        <Switch
-            android:id="@+id/swWakeWord"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="Auto Wake-Word (&quot;Hey Vision&quot; - Beta)"
-            android:textColor="#E2E8F0"
-            android:layout_marginTop="10dp"
-            android:checked="false" />
+                    <Button
+                        android:id="@+id/btnClearMemory"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:text="CLEAR MEM"
+                        android:backgroundTint="#334155"
+                        android:textColor="#FCA5A5"
+                        android:layout_marginStart="4dp" />
+                </LinearLayout>
 
-        <Button
-            android:id="@+id/btnStartVision"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="START FLOATING VISION"
-            android:backgroundTint="#00C853"
-            android:textColor="#FFFFFF"
-            android:textStyle="bold"
-            android:layout_marginTop="16dp" />
+                <Button
+                    android:id="@+id/btnOverlayPerm"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="1. GRANT OVERLAY PERMISSION"
+                    android:backgroundTint="#1E293B"
+                    android:textColor="#00E5FF"
+                    android:layout_marginTop="10dp" />
 
-        <TextView
-            android:id="@+id/tvStatus"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="Try: &quot;Torch on karo&quot;, &quot;WiFi settings kholo&quot;, &quot;WhatsApp par message bhejo&quot;"
-            android:textColor="#CBD5E1"
-            android:textSize="12sp"
-            android:layout_marginTop="14dp"
-            android:gravity="center" />
-    </LinearLayout>
-</ScrollView>
+                <Button
+                    android:id="@+id/btnAccessibilityPerm"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="2. ENABLE ACCESSIBILITY CONTROL"
+                    android:backgroundTint="#1E293B"
+                    android:textColor="#00E5FF"
+                    android:layout_marginTop="6dp" />
+
+                <Button
+                    android:id="@+id/btnNotifPerm"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="3. ENABLE NOTIFICATION READER"
+                    android:backgroundTint="#1E293B"
+                    android:textColor="#00E5FF"
+                    android:layout_marginTop="6dp" />
+
+                <Button
+                    android:id="@+id/btnStartVision"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="ACTIVATE LIVE FLOATING HUD"
+                    android:backgroundTint="#00C853"
+                    android:textColor="#FFFFFF"
+                    android:textStyle="bold"
+                    android:layout_marginTop="12dp" />
+
+                <TextView
+                    android:id="@+id/tvPermDiag"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="Accessibility: CHECKING... | Overlay: CHECKING..."
+                    android:textColor="#FBBF24"
+                    android:textSize="11sp"
+                    android:gravity="center"
+                    android:layout_marginTop="8dp" />
+            </LinearLayout>
+        </LinearLayout>
+    </ScrollView>
+</FrameLayout>

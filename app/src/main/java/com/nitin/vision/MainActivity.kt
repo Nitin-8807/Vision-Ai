@@ -19,9 +19,15 @@ import androidx.core.content.ContextCompat
 
 class MainActivity : AppCompatActivity() {
 
+    private lateinit var visionHud: VisionHudView
+    private lateinit var tvPermDiag: TextView
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
+
+        visionHud = findViewById(R.id.visionHud)
+        tvPermDiag = findViewById(R.id.tvPermDiag)
 
         val etApiKey = findViewById<EditText>(R.id.etApiKey)
         val etElevenKey = findViewById<EditText>(R.id.etElevenKey)
@@ -43,6 +49,7 @@ class MainActivity : AppCompatActivity() {
         swWakeWord.isChecked = prefs.getBoolean("wake_word_mode", false)
 
         requestRuntimePermissions()
+        updatePermissionStatus()
 
         btnSaveKey.setOnClickListener {
             val gKey = etApiKey.text.toString().trim()
@@ -54,8 +61,9 @@ class MainActivity : AppCompatActivity() {
                     .putBoolean("hands_free_mode", swHandsFree.isChecked)
                     .putBoolean("wake_word_mode", swWakeWord.isChecked)
                     .apply()
-                Toast.makeText(this, "Settings Saved!", Toast.LENGTH_SHORT).show()
-                tvStatus.text = "Status: Ready (Hands-Free: ${if (swHandsFree.isChecked) "ON" else "OFF"})"
+                Toast.makeText(this, "Config Saved!", Toast.LENGTH_SHORT).show()
+                tvStatus.text = "READY • HANDS-FREE: ${if (swHandsFree.isChecked) "ON" else "OFF"}"
+                visionHud.setHudState("CONFIG SAVED", true)
             } else {
                 Toast.makeText(this, "Please enter a valid Gemini API Key", Toast.LENGTH_SHORT).show()
             }
@@ -67,8 +75,8 @@ class MainActivity : AppCompatActivity() {
 
         btnClearMemory.setOnClickListener {
             VisionMemory.clearAll(this)
-            Toast.makeText(this, "Saved Memory & Chat History Cleared!", Toast.LENGTH_SHORT).show()
-            tvStatus.text = "Status: Memory Cleared"
+            Toast.makeText(this, "Memory Cleared!", Toast.LENGTH_SHORT).show()
+            tvStatus.text = "MEMORY CLEARED"
         }
 
         btnOverlayPerm.setOnClickListener {
@@ -79,7 +87,7 @@ class MainActivity : AppCompatActivity() {
                 )
                 startActivity(intent)
             } else {
-                Toast.makeText(this, "Overlay permission already granted!", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this, "Overlay permission already ON!", Toast.LENGTH_SHORT).show()
             }
         }
 
@@ -93,7 +101,7 @@ class MainActivity : AppCompatActivity() {
 
         btnStartVision.setOnClickListener {
             if (!Settings.canDrawOverlays(this)) {
-                Toast.makeText(this, "Please grant Overlay permission first", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this, "Pehle Overlay permission ON karein!", Toast.LENGTH_SHORT).show()
                 return@setOnClickListener
             }
             val intent = Intent(this, VisionOverlayService::class.java)
@@ -102,8 +110,22 @@ class MainActivity : AppCompatActivity() {
             } else {
                 startService(intent)
             }
-            tvStatus.text = "Status: VISION Active\nTap: Speak/Interrupt | Long-Press: Camera"
+            visionHud.setHudState("VISION ACTIVE", true)
+            tvStatus.text = "LIVE FLOATING HUD ACTIVE"
         }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        updatePermissionStatus()
+    }
+
+    private fun updatePermissionStatus() {
+        val overlayOk = if (Settings.canDrawOverlays(this)) "ON" else "OFF"
+        val accOk = if (VisionAccessibilityService.instance != null) "ON" else "OFF"
+        val notifOk = if (VisionNotificationService.instance != null) "ON" else "OFF"
+        tvPermDiag.text = "Overlay: $overlayOk | Accessibility: $accOk | Notif: $notifOk"
+        visionHud.setHudState(if (accOk == "ON") "CONTROL READY" else "ENABLE ACCESSIBILITY", accOk == "ON")
     }
 
     private fun requestRuntimePermissions() {

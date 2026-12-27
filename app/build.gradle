@@ -11,8 +11,8 @@ android {
         applicationId "com.nitin.vision"
         minSdk 26
         targetSdk 34
-        versionCode 8
-        versionName "1.6-notifications-wake"
+        versionCode 9
+        versionName "2.0-scifi-hud"
     }
 
     buildTypes {
