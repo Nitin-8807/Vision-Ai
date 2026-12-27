@@ -23,7 +23,7 @@
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="Step 4: Smart Multi-Step Phone Control"
+            android:text="Step 5: Notifications Reader + Wake-Word + Polish"
             android:textColor="#38BDF8"
             android:textSize="13sp"
             android:gravity="center"
@@ -106,6 +106,24 @@
             android:backgroundTint="#1E293B"
             android:textColor="#00E5FF"
             android:layout_marginTop="8dp" />
+
+        <Button
+            android:id="@+id/btnNotifPerm"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="3. Enable Notification Reader"
+            android:backgroundTint="#1E293B"
+            android:textColor="#00E5FF"
+            android:layout_marginTop="8dp" />
+
+        <Switch
+            android:id="@+id/swWakeWord"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Auto Wake-Word (&quot;Hey Vision&quot; - Beta)"
+            android:textColor="#E2E8F0"
+            android:layout_marginTop="10dp"
+            android:checked="false" />
 
         <Button
             android:id="@+id/btnStartVision"

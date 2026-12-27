@@ -307,22 +307,24 @@ class VisionOverlayService : Service() {
         scope.launch {
             try {
                 val res = VisionBrain.askGemini(this@VisionOverlayService, apiKey, query, imageBase64)
-                val speech = res.optString("speech", "Done.")
+                val speech = res.optString("speech", "")
                 val card = res.optString("card", "")
                 val mem = res.optString("memory", "")
 
                 if (mem.isNotEmpty()) {
                     VisionMemory.saveFact(this@VisionOverlayService, mem)
                 }
-                VisionMemory.addMessage(this@VisionOverlayService, "assistant", if (card.isNotEmpty()) "$speech\n$card" else speech)
+
+                val finalSpeech = if (speech.isNotEmpty()) speech else "Samajh nahi aaya, dubara bolna."
+                VisionMemory.addMessage(this@VisionOverlayService, "assistant", if (card.isNotEmpty()) "$finalSpeech\n$card" else finalSpeech)
 
                 if (card.isNotEmpty()) {
                     showArtifactCard(card)
                 }
-                speak(speech, elevenKey)
+                speak(finalSpeech, elevenKey)
 
                 val actions = res.optJSONArray("actions")
-                if (actions != null) {
+                if (actions != null && actions.length() > 0) {
                     for (i in 0 until actions.length()) {
                         val obj = actions.optJSONObject(i) ?: continue
                         val action = obj.optString("action", "reply")
@@ -335,16 +337,33 @@ class VisionOverlayService : Service() {
                             executeAction(action, target, extra, query)
                         }, (i * 450).toLong())
                     }
+                } else if (res.has("action")) {
+                    // Fallback agar Gemini ne single "action" format bheja ho
+                    executeAction(
+                        res.optString("action", "reply"),
+                        res.optString("target", ""),
+                        res.optString("extra", ""),
+                        query
+                    )
                 }
             } catch (e: Exception) {
                 isConversationActive = false
-                speak("Connection error aa gaya hai.", elevenKey)
+                handler.post {
+                    Toast.makeText(this@VisionOverlayService, "Error: ${e.message}", Toast.LENGTH_LONG).show()
+                }
+                speak("Error aa gaya: ${e.localizedMessage}", elevenKey)
             }
         }
     }
 
     private fun executeAction(action: String, target: String, extra: String, originalQuery: String) {
         val acc = VisionAccessibilityService.instance
+        if (acc == null && action in listOf("home", "back", "notifications", "scroll_down", "scroll_up", "analyze_screen")) {
+            handler.post {
+                Toast.makeText(this, "Accessibility Service OFF hai! Settings se ON karein.", Toast.LENGTH_SHORT).show()
+            }
+            return
+        }
         when (action) {
             "home" -> acc?.pressHome()
             "back" -> acc?.pressBack()
@@ -359,6 +378,12 @@ class VisionOverlayService : Service() {
             "wifi_settings" -> VisionDeviceController.openWifiSettings(this)
             "bluetooth_settings" -> VisionDeviceController.openBluetoothSettings(this)
             "whatsapp" -> VisionDeviceController.sendWhatsAppMessage(this, target, extra)
+            "read_notifications" -> {
+                val summary = VisionNotificationService.instance?.getSummaryText() ?: "Notification Reader OFF hai. Settings se enable karein."
+                showArtifactCard(summary)
+                val elevenKey = getSharedPreferences("vision_prefs", Context.MODE_PRIVATE).getString("eleven_api_key", "") ?: ""
+                speak(summary.take(200), elevenKey)
+            }
         }
     }
 

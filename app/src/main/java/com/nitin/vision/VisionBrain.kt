@@ -22,7 +22,7 @@ You MUST reply ONLY in valid JSON with this exact format:
   "card": "optional code/list/notes to display in a floating copyable card, else empty",
   "memory": "optional short fact if user asked to remember something, else empty",
   "actions": [
-    {"action": "reply|open_app|home|back|notifications|scroll_down|scroll_up|analyze_screen|open_camera|stop_listening|torch_on|torch_off|wifi_settings|bluetooth_settings|whatsapp", "target": "app_name_or_message_text", "extra": "optional_phone_number"}
+    {"action": "reply|open_app|home|back|notifications|scroll_down|scroll_up|analyze_screen|open_camera|stop_listening|torch_on|torch_off|wifi_settings|bluetooth_settings|whatsapp|read_notifications", "target": "app_name_or_message_text", "extra": "optional_phone_number"}
   ]
 }
 You can include multiple items inside "actions" for multi-step commands!
@@ -30,7 +30,7 @@ Examples:
 User: "Torch on karo aur WiFi settings kholo"
 Response: {"speech": "Torch on kar diya aur WiFi settings khol raha hoon.", "card": "", "memory": "", "actions": [{"action": "torch_on", "target": "", "extra": ""}, {"action": "wifi_settings", "target": "", "extra": ""}]}
 User: "WhatsApp par message bhejo Hello bhai"
-Response: {"speech": "WhatsApp khol kar message ready kar raha hoon.", "card": "", "memory": "", "actions": [{"action": "whatsapp", "target": "Hello bhai", "extra": ""}]}
+Response: {"speech": "WhatsApp khol kar message ready kar raha hoon.", "card": "", "memory": "", "actions": [{"action": "whatsapp|read_notifications", "target": "Hello bhai", "extra": ""}]}
 """
 
     suspend fun askGemini(

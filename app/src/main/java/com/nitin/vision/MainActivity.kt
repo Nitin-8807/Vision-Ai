@@ -26,11 +26,13 @@ class MainActivity : AppCompatActivity() {
         val etApiKey = findViewById<EditText>(R.id.etApiKey)
         val etElevenKey = findViewById<EditText>(R.id.etElevenKey)
         val swHandsFree = findViewById<Switch>(R.id.swHandsFree)
+        val swWakeWord = findViewById<Switch>(R.id.swWakeWord)
         val btnSaveKey = findViewById<Button>(R.id.btnSaveKey)
         val btnOpenChat = findViewById<Button>(R.id.btnOpenChat)
         val btnClearMemory = findViewById<Button>(R.id.btnClearMemory)
         val btnOverlayPerm = findViewById<Button>(R.id.btnOverlayPerm)
         val btnAccessibilityPerm = findViewById<Button>(R.id.btnAccessibilityPerm)
+        val btnNotifPerm = findViewById<Button>(R.id.btnNotifPerm)
         val btnStartVision = findViewById<Button>(R.id.btnStartVision)
         val tvStatus = findViewById<TextView>(R.id.tvStatus)
 
@@ -38,6 +40,7 @@ class MainActivity : AppCompatActivity() {
         etApiKey.setText(prefs.getString("gemini_api_key", ""))
         etElevenKey.setText(prefs.getString("eleven_api_key", ""))
         swHandsFree.isChecked = prefs.getBoolean("hands_free_mode", true)
+        swWakeWord.isChecked = prefs.getBoolean("wake_word_mode", false)
 
         requestRuntimePermissions()
 
@@ -49,6 +52,7 @@ class MainActivity : AppCompatActivity() {
                     .putString("gemini_api_key", gKey)
                     .putString("eleven_api_key", eKey)
                     .putBoolean("hands_free_mode", swHandsFree.isChecked)
+                    .putBoolean("wake_word_mode", swWakeWord.isChecked)
                     .apply()
                 Toast.makeText(this, "Settings Saved!", Toast.LENGTH_SHORT).show()
                 tvStatus.text = "Status: Ready (Hands-Free: ${if (swHandsFree.isChecked) "ON" else "OFF"})"
@@ -77,6 +81,10 @@ class MainActivity : AppCompatActivity() {
             } else {
                 Toast.makeText(this, "Overlay permission already granted!", Toast.LENGTH_SHORT).show()
             }
+        }
+
+        btnNotifPerm.setOnClickListener {
+            startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
         }
 
         btnAccessibilityPerm.setOnClickListener {
