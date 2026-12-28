@@ -50,11 +50,22 @@ class VisionOverlayService : Service() {
     override fun onCreate() {
         super.onCreate()
         startForegroundNotification()
-        voiceEngine = VisionVoiceEngine(this) {
-            if (isConversationActive && isHandsFreeEnabled()) {
-                handler.postDelayed({ startListening() }, 350)
-            } else {
-                updateOrbColor("#CC00E5FF")
+        voiceEngine = VisionVoiceEngine(
+            context = this,
+            onSpeakStarted = {
+                updateOrbColor("#CC00E676")
+            },
+            onSpeakFinished = {
+                if (isConversationActive && isHandsFreeEnabled()) {
+                    handler.postDelayed({ startListening() }, 350)
+                } else {
+                    updateOrbColor("#CC00E5FF")
+                }
+            }
+        )
+        if (OfflineNeuralTtsManager.isModelReady(this)) {
+            scope.launch(Dispatchers.IO) {
+                OfflineNeuralTtsManager.ensureLoaded(this@VisionOverlayService)
             }
         }
         setupFloatingOrb()

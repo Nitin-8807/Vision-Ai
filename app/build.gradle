@@ -1,7 +1,46 @@
+import java.net.URL
+
 plugins {
     id 'com.android.application'
     id 'org.jetbrains.kotlin.android'
 }
+
+def sherpaVersion = '2.0.4'
+def sherpaAarFile = file("libs/sherpa-onnx-${sherpaVersion}.aar")
+def sherpaAarUrl = "https://github.com/k2-fsa/sherpa-onnx/releases/download/v${sherpaVersion}/sherpa-onnx-${sherpaVersion}.aar"
+
+tasks.register('downloadSherpaAar') {
+    outputs.file(sherpaAarFile)
+    doLast {
+        if (!sherpaAarFile.exists() || sherpaAarFile.length() < 10_000_000L) {
+            sherpaAarFile.parentFile.mkdirs()
+            logger.lifecycle("Downloading sherpa-onnx-${sherpaVersion}.aar from GitHub releases...")
+            def conn = new URL(sherpaAarUrl).openConnection()
+            conn.setInstanceFollowRedirects(true)
+            conn.setConnectTimeout(30000)
+            conn.setReadTimeout(180000)
+            // Manually follow cross-host redirects (GitHub -> S3/Azure CDN)
+            int redirects = 0
+            while (conn instanceof HttpURLConnection && conn.responseCode in [301, 302, 303, 307, 308] && redirects < 5) {
+                def nextUrl = conn.getHeaderField("Location")
+                conn.disconnect()
+                conn = new URL(nextUrl).openConnection()
+                conn.setInstanceFollowRedirects(true)
+                conn.setConnectTimeout(30000)
+                conn.setReadTimeout(180000)
+                redirects++
+            }
+            conn.inputStream.withCloseable { input ->
+                sherpaAarFile.withOutputStream { output ->
+                    input.transferTo(output)
+                }
+            }
+            logger.lifecycle("Downloaded sherpa-onnx-${sherpaVersion}.aar (${sherpaAarFile.length()} bytes)")
+        }
+    }
+}
+
+preBuild.dependsOn(tasks.named('downloadSherpaAar'))
 
 android {
     namespace 'com.nitin.vision'
@@ -11,8 +50,12 @@ android {
         applicationId "com.nitin.vision"
         minSdk 26
         targetSdk 34
-        versionCode 9
-        versionName "2.0-scifi-hud"
+        versionCode 11
+        versionName "3.1-offline-neural-voice"
+
+        ndk {
+            abiFilters "arm64-v8a", "armeabi-v7a"
+        }
     }
 
     buildTypes {
@@ -27,9 +70,17 @@ android {
     kotlinOptions {
         jvmTarget = '17'
     }
+    packaging {
+        resources {
+            excludes += ['META-INF/DEPENDENCIES', 'META-INF/LICENSE*', 'META-INF/NOTICE*']
+        }
+    }
 }
 
 dependencies {
+    implementation files("libs/sherpa-onnx-${sherpaVersion}.aar")
+    implementation 'org.apache.commons:commons-compress:1.27.1'
+
     implementation 'androidx.core:core-ktx:1.13.1'
     implementation 'androidx.appcompat:appcompat:1.7.0'
     implementation 'com.google.android.material:material:1.12.0'

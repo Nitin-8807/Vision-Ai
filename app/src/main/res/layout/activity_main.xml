@@ -2,52 +2,248 @@
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#050A14">
+    android:background="#030712">
 
-    <!-- Live Animated Sci-Fi HUD Background -->
-    <com.nitin.vision.VisionHudView
-        android:id="@+id/visionHud"
+    <!-- Live 3D Holographic Humanoid Background -->
+    <com.nitin.vision.VisionHologramView
+        android:id="@+id/visionHolo"
         android:layout_width="match_parent"
         android:layout_height="match_parent" />
 
     <ScrollView
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:padding="16dp">
+        android:padding="14dp">
 
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical">
 
+            <!-- Spacer so the 3D Holographic Humanoid Face is clearly visible at the top -->
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="290dp" />
+
+            <!-- Live Response Display Panel -->
             <TextView
+                android:id="@+id/tvLiveResponse"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="V.I.S.I.O.N. AI CORE"
+                android:text="Hologram ready. Neeche command type karein ya microphone tap karein."
                 android:textColor="#00E5FF"
-                android:textSize="26sp"
-                android:textStyle="bold"
-                android:letterSpacing="0.18"
+                android:textSize="13sp"
+                android:background="#CC091221"
+                android:padding="12dp"
                 android:gravity="center"
-                android:layout_marginTop="6dp" />
+                android:layout_marginBottom="8dp" />
 
-            <TextView
-                android:id="@+id/tvStatus"
+            <!-- Quick Command Bar (Works directly without overlay!) -->
+            <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="HUD v2.0 LIVE • READY"
-                android:textColor="#38BDF8"
-                android:textSize="12sp"
-                android:gravity="center"
-                android:layout_marginBottom="10dp" />
+                android:orientation="horizontal"
+                android:background="#CC0B1424"
+                android:padding="6dp"
+                android:layout_marginBottom="8dp">
 
-            <!-- Semi-transparent futuristic panel for controls -->
+                <EditText
+                    android:id="@+id/etQuickCmd"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:hint="Type command: torch on, wifi, hello..."
+                    android:textColor="#FFFFFF"
+                    android:textColorHint="#64748B"
+                    android:backgroundTint="#00E5FF"
+                    android:singleLine="true"
+                    android:padding="10dp" />
+
+                <Button
+                    android:id="@+id/btnRunCmd"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="SEND"
+                    android:backgroundTint="#00C853"
+                    android:textColor="#FFFFFF"
+                    android:textStyle="bold" />
+            </LinearLayout>
+
+            <!-- Offline Hyper-Realistic Neural Voice Engine Panel -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:background="#D90B1424"
+                android:padding="12dp"
+                android:layout_marginBottom="8dp">
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="OFFLINE NEURAL VOICE ENGINE (SUPERTONIC 3)"
+                    android:textColor="#00E676"
+                    android:textSize="12sp"
+                    android:textStyle="bold"
+                    android:letterSpacing="0.08" />
+
+                <TextView
+                    android:id="@+id/tvNeuralStatus"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="Checking offline voice model..."
+                    android:textColor="#FBBF24"
+                    android:textSize="12sp"
+                    android:layout_marginTop="4dp" />
+
+                <ProgressBar
+                    android:id="@+id/pbNeuralDownload"
+                    style="?android:attr/progressBarStyleHorizontal"
+                    android:layout_width="match_parent"
+                    android:layout_height="8dp"
+                    android:max="100"
+                    android:progress="0"
+                    android:progressTint="#00E676"
+                    android:progressBackgroundTint="#1E293B"
+                    android:layout_marginTop="6dp"
+                    android:visibility="gone" />
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal"
+                    android:layout_marginTop="8dp">
+
+                    <Button
+                        android:id="@+id/btnDownloadNeural"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:text="DOWNLOAD VOICE (123 MB)"
+                        android:backgroundTint="#00C853"
+                        android:textColor="#FFFFFF"
+                        android:textSize="12sp"
+                        android:textStyle="bold"
+                        android:layout_marginEnd="4dp" />
+
+                    <Button
+                        android:id="@+id/btnTestVoice"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="TEST VOICE"
+                        android:backgroundTint="#0284C7"
+                        android:textColor="#FFFFFF"
+                        android:textSize="12sp"
+                        android:layout_marginStart="4dp" />
+                </LinearLayout>
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="Active Engine Mode"
+                    android:textColor="#94A3B8"
+                    android:textSize="11sp"
+                    android:layout_marginTop="8dp" />
+
+                <Spinner
+                    android:id="@+id/spVoiceEngine"
+                    android:layout_width="match_parent"
+                    android:layout_height="40dp"
+                    android:background="#0F172A"
+                    android:layout_marginTop="2dp" />
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="Neural Speaker Voice (10 Studio Voices)"
+                    android:textColor="#94A3B8"
+                    android:textSize="11sp"
+                    android:layout_marginTop="8dp" />
+
+                <Spinner
+                    android:id="@+id/spNeuralVoice"
+                    android:layout_width="match_parent"
+                    android:layout_height="40dp"
+                    android:background="#0F172A"
+                    android:layout_marginTop="2dp" />
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal"
+                    android:layout_marginTop="8dp">
+
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:orientation="vertical"
+                        android:layout_marginEnd="4dp">
+
+                        <TextView
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:text="Language"
+                            android:textColor="#94A3B8"
+                            android:textSize="11sp" />
+
+                        <Spinner
+                            android:id="@+id/spNeuralLang"
+                            android:layout_width="match_parent"
+                            android:layout_height="40dp"
+                            android:background="#0F172A"
+                            android:layout_marginTop="2dp" />
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:orientation="vertical"
+                        android:layout_marginStart="4dp">
+
+                        <TextView
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:text="Voice Quality"
+                            android:textColor="#94A3B8"
+                            android:textSize="11sp" />
+
+                        <Spinner
+                            android:id="@+id/spNeuralQuality"
+                            android:layout_width="match_parent"
+                            android:layout_height="40dp"
+                            android:background="#0F172A"
+                            android:layout_marginTop="2dp" />
+                    </LinearLayout>
+                </LinearLayout>
+
+                <TextView
+                    android:id="@+id/tvSpeedLabel"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="Speech Speed: 1.05x"
+                    android:textColor="#94A3B8"
+                    android:textSize="11sp"
+                    android:layout_marginTop="8dp" />
+
+                <SeekBar
+                    android:id="@+id/sbNeuralSpeed"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:max="70"
+                    android:progress="30"
+                    android:progressTint="#00E5FF"
+                    android:thumbTint="#00E676" />
+            </LinearLayout>
+
+            <!-- Collapsible/Transparent Control Panel -->
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="vertical"
                 android:background="#CC0B1424"
-                android:padding="14dp">
+                android:padding="12dp">
 
                 <EditText
                     android:id="@+id/etApiKey"
@@ -64,7 +260,7 @@
                     android:id="@+id/etElevenKey"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:hint="Optional: ElevenLabs API Key (Natural Voice)"
+                    android:hint="Optional: ElevenLabs API Key (Cloud backup)"
                     android:textColor="#FFFFFF"
                     android:textColorHint="#64748B"
                     android:backgroundTint="#A855F7"
@@ -78,7 +274,7 @@
                     android:layout_height="wrap_content"
                     android:text="Hands-Free Voice Loop"
                     android:textColor="#E2E8F0"
-                    android:layout_marginTop="8dp"
+                    android:layout_marginTop="6dp"
                     android:checked="true" />
 
                 <Switch
@@ -87,23 +283,22 @@
                     android:layout_height="wrap_content"
                     android:text="Auto Wake-Word (&quot;Hey Vision&quot; - Beta)"
                     android:textColor="#E2E8F0"
-                    android:layout_marginTop="4dp"
                     android:checked="false" />
 
                 <Button
                     android:id="@+id/btnSaveKey"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:text="SAVE KEYS &amp; CONFIG"
+                    android:text="SAVE API KEY"
                     android:backgroundTint="#0284C7"
                     android:textColor="#FFFFFF"
-                    android:layout_marginTop="10dp" />
+                    android:layout_marginTop="8dp" />
 
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:orientation="horizontal"
-                    android:layout_marginTop="8dp">
+                    android:layout_marginTop="6dp">
 
                     <Button
                         android:id="@+id/btnOpenChat"
@@ -133,7 +328,7 @@
                     android:text="1. GRANT OVERLAY PERMISSION"
                     android:backgroundTint="#1E293B"
                     android:textColor="#00E5FF"
-                    android:layout_marginTop="10dp" />
+                    android:layout_marginTop="8dp" />
 
                 <Button
                     android:id="@+id/btnAccessibilityPerm"
@@ -142,7 +337,7 @@
                     android:text="2. ENABLE ACCESSIBILITY CONTROL"
                     android:backgroundTint="#1E293B"
                     android:textColor="#00E5FF"
-                    android:layout_marginTop="6dp" />
+                    android:layout_marginTop="4dp" />
 
                 <Button
                     android:id="@+id/btnNotifPerm"
@@ -151,27 +346,27 @@
                     android:text="3. ENABLE NOTIFICATION READER"
                     android:backgroundTint="#1E293B"
                     android:textColor="#00E5FF"
-                    android:layout_marginTop="6dp" />
+                    android:layout_marginTop="4dp" />
 
                 <Button
                     android:id="@+id/btnStartVision"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:text="ACTIVATE LIVE FLOATING HUD"
+                    android:text="START FLOATING ORB"
                     android:backgroundTint="#00C853"
                     android:textColor="#FFFFFF"
                     android:textStyle="bold"
-                    android:layout_marginTop="12dp" />
+                    android:layout_marginTop="8dp" />
 
                 <TextView
                     android:id="@+id/tvPermDiag"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:text="Accessibility: CHECKING... | Overlay: CHECKING..."
+                    android:text="Checking permissions..."
                     android:textColor="#FBBF24"
                     android:textSize="11sp"
                     android:gravity="center"
-                    android:layout_marginTop="8dp" />
+                    android:layout_marginTop="6dp" />
             </LinearLayout>
         </LinearLayout>
     </ScrollView>
