@@ -305,19 +305,18 @@ class VisionOverlayService : Service() {
         }
     }
 
+    private var agentJob: kotlinx.coroutines.Job? = null
+
     private fun processCommand(query: String, imageBase64: String? = null) {
         val prefs = getSharedPreferences("vision_prefs", Context.MODE_PRIVATE)
         val apiKey = prefs.getString("gemini_api_key", "") ?: ""
         val elevenKey = prefs.getString("eleven_api_key", "") ?: ""
-        if (apiKey.isEmpty()) {
-            speak("Pehle app mein apni Gemini API key save karein.", elevenKey)
-            return
-        }
+        if (Regex("\\b(stop|ruko|cancel)\\b", RegexOption.IGNORE_CASE).containsMatchIn(query)) agentJob?.cancel()
 
         VisionMemory.addMessage(this, "user", query)
         scope.launch {
             try {
-                val res = VisionBrain.askGemini(this@VisionOverlayService, apiKey, query, imageBase64)
+                val res = HybridBrainRouter.ask(this@VisionOverlayService, apiKey, query, imageBase64)
                 val speech = res.optString("speech", "")
                 val card = res.optString("card", "")
                 val mem = res.optString("memory", "")
@@ -382,6 +381,15 @@ class VisionOverlayService : Service() {
             "scroll_down" -> acc?.performSwipe(500f, 1500f, 500f, 500f)
             "scroll_up" -> acc?.performSwipe(500f, 500f, 500f, 1500f)
             "open_app" -> launchAppByName(target)
+            "agent" -> {
+                agentJob?.cancel()
+                agentJob = scope.launch {
+                    val prefs = getSharedPreferences("vision_prefs", Context.MODE_PRIVATE)
+                    val result = AgentLoop.run(this@VisionOverlayService, prefs.getString("gemini_api_key", "") ?: "", target) { launchAppByName(it) }
+                    Toast.makeText(this@VisionOverlayService, result, Toast.LENGTH_LONG).show()
+                    speak(result, prefs.getString("eleven_api_key", "") ?: "")
+                }
+            }
             "analyze_screen" -> triggerScreenVision(originalQuery)
             "open_camera" -> triggerCameraVision()
             "torch_on" -> VisionDeviceController.toggleTorch(this, true)
@@ -430,17 +438,15 @@ class VisionOverlayService : Service() {
         startActivity(intent)
     }
 
-    private fun launchAppByName(name: String) {
+    private fun launchAppByName(name: String): Boolean {
+        if (name.isBlank()) return false
         val pm = packageManager
-        val packages = pm.getInstalledApplications(0)
-        val match = packages.firstOrNull {
+        val match = pm.getInstalledApplications(0).firstOrNull {
             pm.getApplicationLabel(it).toString().contains(name, ignoreCase = true)
-        }
-        match?.let {
-            val intent = pm.getLaunchIntentForPackage(it.packageName)
-            intent?.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-            startActivity(intent)
-        }
+        } ?: return false
+        val intent = pm.getLaunchIntentForPackage(match.packageName) ?: return false
+        startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        return true
     }
 
     private fun speak(text: String, elevenKey: String) {

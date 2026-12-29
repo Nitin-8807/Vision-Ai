@@ -32,6 +32,44 @@ class VisionAccessibilityService : AccessibilityService() {
         instance = null
     }
 
+    private var nodes = listOf<AccessibilityNodeInfo>()
+
+    private fun text(n: AccessibilityNodeInfo) =
+        if (n.isPassword) "password field" else (n.text ?: n.contentDescription ?: "").toString().take(60)
+
+    fun dumpScreen(): String {
+        val found = mutableListOf<AccessibilityNodeInfo>()
+        fun walk(n: AccessibilityNodeInfo?) {
+            if (n == null || found.size >= 80) return
+            if (n.isVisibleToUser && (n.isClickable || n.isEditable || text(n).isNotEmpty())) found.add(n)
+            for (i in 0 until n.childCount) walk(n.getChild(i))
+        }
+        walk(rootInActiveWindow)
+        nodes = found
+        return found.mapIndexed { i, n ->
+            val b = android.graphics.Rect().also { n.getBoundsInScreen(it) }
+            "$i '${text(n)}' clickable=${n.isClickable} editable=${n.isEditable} ${b.toShortString()}"
+        }.joinToString("\n")
+    }
+
+    // Includes child text, so a clickable row is checked by what it shows.
+    fun label(i: Int): String {
+        val out = StringBuilder()
+        fun walk(n: AccessibilityNodeInfo?) {
+            if (n == null) return
+            out.append(text(n)).append(' ')
+            for (c in 0 until n.childCount) walk(n.getChild(c))
+        }
+        walk(nodes.getOrNull(i))
+        return out.toString().trim()
+    }
+
+    fun clickIndex(i: Int): Boolean {
+        var n = nodes.getOrNull(i)
+        while (n != null && !n.isClickable) n = n.parent
+        return n?.performAction(AccessibilityNodeInfo.ACTION_CLICK) == true
+    }
+
     fun captureScreenBase64(callback: (String?) -> Unit) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
             takeScreenshot(
@@ -95,12 +133,9 @@ class VisionAccessibilityService : AccessibilityService() {
     fun pressBack() = performGlobalAction(GLOBAL_ACTION_BACK)
     fun openNotifications() = performGlobalAction(GLOBAL_ACTION_NOTIFICATIONS)
 
-    fun typeText(text: String) {
-        val root = rootInActiveWindow ?: return
-        val focused = root.findFocus(AccessibilityNodeInfo.FOCUS_INPUT) ?: return
-        val args = Bundle().apply {
-            putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, text)
-        }
-        focused.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, args)
+    fun typeText(text: String): Boolean {
+        val focused = rootInActiveWindow?.findFocus(AccessibilityNodeInfo.FOCUS_INPUT) ?: return false
+        val args = Bundle().apply { putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, text) }
+        return focused.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, args)
     }
 }

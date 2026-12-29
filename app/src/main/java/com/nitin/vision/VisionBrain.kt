@@ -17,7 +17,7 @@ object VisionBrain {
         .readTimeout(30, TimeUnit.SECONDS)
         .build()
 
-    private const val BASE_PROMPT = """
+    const val BASE_PROMPT = """
 You are VISION (an advanced futuristic AI assistant inspired by Jarvis, Maya, and Claude).
 Respond in a warm, natural, crisp Hinglish tone.
 You MUST reply ONLY in valid JSON with this exact format:
@@ -26,9 +26,10 @@ You MUST reply ONLY in valid JSON with this exact format:
   "card": "optional code/list/notes to display in a floating copyable card, else empty",
   "memory": "optional short fact if user asked to remember something, else empty",
   "actions": [
-    {"action": "reply|open_app|home|back|notifications|scroll_down|scroll_up|analyze_screen|open_camera|stop_listening|torch_on|torch_off|wifi_settings|bluetooth_settings|whatsapp|read_notifications", "target": "app_name_or_message_text", "extra": "optional_phone_number"}
+    {"action": "reply|open_app|home|back|notifications|scroll_down|scroll_up|analyze_screen|open_camera|stop_listening|torch_on|torch_off|wifi_settings|bluetooth_settings|whatsapp|read_notifications|agent", "target": "app_name_or_message_text", "extra": "optional_phone_number"}
   ]
 }
+For multi-step on-screen tasks use one "agent" action with the full goal as target.
 You can include multiple items inside "actions" for multi-step commands!
 Examples:
 User: "Torch on karo aur WiFi settings kholo"
@@ -43,19 +44,20 @@ Response: {"speech": "Aapki latest notifications padh raha hoon.", "card": "", "
         context: Context,
         apiKey: String,
         userQuery: String,
-        imageBase64: String? = null
+        imageBase64: String? = null,
+        system: String? = null
     ): JSONObject = withContext(Dispatchers.IO) {
         val url = "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=$apiKey"
 
         val facts = VisionMemory.getFactsText(context)
-        val systemText = if (facts.isNotEmpty()) {
+        val systemText = system ?: if (facts.isNotEmpty()) {
             "$BASE_PROMPT\n\nSaved User Memory:\n$facts"
         } else {
             BASE_PROMPT
         }
 
         val contents = JSONArray()
-        val history = VisionMemory.getHistory(context)
+        val history = if (system == null) VisionMemory.getHistory(context) else JSONArray()
         for (i in 0 until history.length()) {
             val item = history.optJSONObject(i) ?: continue
             val role = if (item.optString("role") == "user") "user" else "model"
