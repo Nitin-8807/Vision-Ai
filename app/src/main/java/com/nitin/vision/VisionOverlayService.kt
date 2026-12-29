@@ -69,6 +69,7 @@ class VisionOverlayService : Service() {
             }
         }
         setupFloatingOrb()
+        registerReceiver(batteryLow, android.content.IntentFilter(Intent.ACTION_BATTERY_LOW))
     }
 
     private fun isHandsFreeEnabled(): Boolean {
@@ -307,7 +308,17 @@ class VisionOverlayService : Service() {
 
     private var agentJob: kotlinx.coroutines.Job? = null
 
+    private val batteryLow = object : android.content.BroadcastReceiver() {
+        override fun onReceive(c: Context, i: Intent) { speak("Battery kam hai, charger laga lijiye.", "") }
+    }
+
+    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        intent?.getStringExtra("cmd")?.let { processCommand(it) }
+        return START_STICKY
+    }
+
     private fun processCommand(query: String, imageBase64: String? = null) {
+        if (imageBase64 == null) VisionSkills.handle(this, query)?.let { speak(it, ""); return }
         val prefs = getSharedPreferences("vision_prefs", Context.MODE_PRIVATE)
         val apiKey = prefs.getString("gemini_api_key", "") ?: ""
         val elevenKey = prefs.getString("eleven_api_key", "") ?: ""
@@ -455,6 +466,7 @@ class VisionOverlayService : Service() {
     }
 
     override fun onDestroy() {
+        unregisterReceiver(batteryLow)
         super.onDestroy()
         isConversationActive = false
         removeArtifactCard()
